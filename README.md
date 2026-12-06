@@ -70,11 +70,10 @@ en un hilo STA con una plataforma falsa (`Services/Desktop.cs`): conectar solo, 
 rueda, teclas, botones, portapapeles, capturas, arrastrar APK y ficheros, sin adb, abrir al
 conectar. Nada toca el adb de verdad, la red, el portapapeles ni el registro de quien trabaja.
 
-- **223 pruebas** (2026-12-06; pasan 222: `AdbServiceProcessTests.Commands_PassTheRightArguments`
-  falló una vez en la tanda entera porque se coló un `devices -l` de la prueba de ventana anterior en
-  el registro del adb de mentira; sola pasa). Tardan unos **98 s** con cobertura
-  (`dotnet test --no-build`, con el equipo cargado; casi todo es esperar a la ventana y a los procesos
-  del adb de mentira).
+- **241 pruebas** (2026-12-07, todas en verde, también las que abren ventanas: `MainWindowTests` y
+  `OtherWindowsTests`, con el menú de la bandeja y el de los cuadros de texto). Tardan unos **70 s**
+  (`dotnet test`, con el equipo cargado; casi todo es esperar a la ventana y a los procesos del adb
+  de mentira).
 - Cobertura sobre toda la aplicación: **92,2 %** (2212 de 2399 líneas ejecutables). Antes 93,3 %
   (2026-10-03) con el script propio; baja por la medida común y por el código nuevo desde entonces.
 

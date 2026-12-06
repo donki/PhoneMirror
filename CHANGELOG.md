@@ -1,5 +1,19 @@
 ﻿# Changelog — sOC Phone Mirror
 
+## 2026.12.7.0 — Menú de los cuadros de texto / Text-box menu
+
+**Español**
+
+- **Botón derecho en los cuadros de texto** (la dirección del móvil por Wi-Fi, el código de
+  emparejamiento…): Cortar, Copiar, Pegar y Seleccionar todo, con sus iconos, en el idioma de la
+  aplicación y con el aspecto de los demás menús, en claro y en oscuro, en vez del menú gris de Windows.
+
+**English**
+
+- **Right-click on text boxes** (the phone's Wi-Fi address, the pairing code…): Cut, Copy, Paste and
+  Select all, with their icons, in the app's language and with the look of the other menus, in light
+  and dark, instead of the grey Windows menu.
+
 ## 2026.12.6.0 — Sin cuelgues ni adb huérfanos / No hangs or orphaned adb
 
 **Español**

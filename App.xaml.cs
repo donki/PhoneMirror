@@ -66,6 +66,8 @@ public partial class App : Application
     internal void Launch(IReadOnlyList<string> args)
     {
         ThemeManager.Apply();
+        // El menu de cortar, copiar y pegar de los cuadros de texto, con el aspecto comun (General 6.14).
+        TextMenu.Install(Localization.Loc.Get);
 
         // adb y scrcpy-server van dentro del exe: la carpeta Assets se crea o se pone al dia aqui,
         // antes de que nadie los busque.
