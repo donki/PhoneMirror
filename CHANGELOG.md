@@ -1,5 +1,20 @@
 ﻿# Changelog — sOC Phone Mirror
 
+## Sin versión nueva (2026-12-06) — Cobertura con la medida común / Coverage with the shared measure
+
+**Español**
+
+- Solo pruebas: la cobertura de toda la app se mide con el script común `Mobile/Shared/cobertura-app.py`
+  (General §8.6: solo código ejecutable) desde `tools/cobertura.ps1`; se borra el propio
+  `tools/cobertura-app.py`. **92,2 %** (2212 de 2399 líneas ejecutables); baja del 93,3 % por el
+  cambio de medida y el código nuevo, no por pruebas quitadas.
+
+**English**
+
+- Tests only: whole-app coverage uses the shared script `Mobile/Shared/cobertura-app.py` (General
+  §8.6: executable code only) through `tools/cobertura.ps1`; the old `tools/cobertura-app.py` is
+  removed. **92.2 %** (2,212 of 2,399 executable lines), down from 93.3 % because of the new measure.
+
 ## 2026.10.16.0 — Menú de la bandeja como en el resto de apps sOC / Tray menu like the other sOC apps
 
 **Español**

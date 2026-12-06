@@ -70,26 +70,27 @@ en un hilo STA con una plataforma falsa (`Services/Desktop.cs`): conectar solo, 
 rueda, teclas, botones, portapapeles, capturas, arrastrar APK y ficheros, sin adb, abrir al
 conectar. Nada toca el adb de verdad, la red, el portapapeles ni el registro de quien trabaja.
 
-- **223 pruebas**, todas pasan (2026-10-03). Tardan unos **48 s** (`dotnet test --no-build`; casi
-  todo es esperar a la ventana y a los procesos del adb de mentira).
-- Cobertura de lo instrumentado: **93,3 %** (1582 de 1695 líneas). Se instrumenta la aplicación
-  entera, así que coincide con la de toda la app.
-- Cobertura sobre toda la aplicación: **93,3 %** (antes 34,6 % con la misma medida).
+- **223 pruebas** (2026-12-06; pasan 222: `AdbServiceProcessTests.Commands_PassTheRightArguments`
+  falló una vez en la tanda entera porque se coló un `devices -l` de la prueba de ventana anterior en
+  el registro del adb de mentira; sola pasa). Tardan unos **98 s** con cobertura
+  (`dotnet test --no-build`, con el equipo cargado; casi todo es esperar a la ventana y a los procesos
+  del adb de mentira).
+- Cobertura sobre toda la aplicación: **92,2 %** (2212 de 2399 líneas ejecutables). Antes 93,3 %
+  (2026-10-03) con el script propio; baja por la medida común y por el código nuevo desde entonces.
 
-**Cómo se cuenta «toda la app»** (`tools/cobertura-app.py`, General §8.6): todos los `.cs` de la
-aplicación salvo `obj/`, `bin/`, generados y el proyecto de pruebas; solo las líneas con sentencias
-(fuera llaves sueltas, `using`, declaraciones sin cuerpo como las de `DllImport`, campos sin
-inicializar, atributos, interfaces y comentarios). Lo que el banco compila cuenta lo que marca
-coverlet, sin excluir `CompilerGeneratedAttribute` (los `async` y las lambdas cuentan). Lo que queda
-sin cubrir: los diálogos y `MessageBox` de Windows, el portapapeles y `Process.Start` de la
-plataforma de verdad, el `MSIX` (dentro del paquete), algunos `HRESULT` de error de Media Foundation
-y ramas de carrera de la sesión.
+**Cómo se cuenta «toda la app»** (`tools/cobertura.ps1`, General §8.6): la **medida común** de
+todas las apps, `Mobile/Shared/cobertura-app.py` (desde el 2026-12-06; antes un script propio con
+reglas parecidas). Solo cuenta código ejecutable: todos los `.cs` de la aplicación salvo `obj/`,
+`bin/`, generados y el proyecto de pruebas; de lo que compila el banco, las líneas que marca coverlet
+(sin excluir `CompilerGeneratedAttribute`: los `async` y las lambdas cuentan). Lo que queda sin
+cubrir: los diálogos y `MessageBox` de Windows, el portapapeles y `Process.Start` de la plataforma de
+verdad, el `MSIX` (dentro del paquete), algunos `HRESULT` de error de Media Foundation y ramas de
+carrera de la sesión.
 
 ```
-dotnet test PhoneMirror.Tests/PhoneMirror.Tests.csproj
-dotnet test PhoneMirror.Tests/PhoneMirror.Tests.csproj --settings PhoneMirror.Tests/coverage.runsettings --collect:"XPlat Code Coverage"
-dotnet tool restore && dotnet reportgenerator -reports:"PhoneMirror.Tests/TestResults/*/coverage.cobertura.xml" -targetdir:cobertura -reporttypes:TextSummary
-python tools/cobertura-app.py PhoneMirror.Tests/TestResults --app . --detalle
+dotnet test PhoneMirror.Tests/PhoneMirror.Tests.csproj   # solo las pruebas
+pwsh tools/cobertura.ps1                                 # pruebas + cobertura de toda la app + tiempo
+pwsh tools/cobertura.ps1 --detalle                       # y la cifra de cada fichero
 ```
 
 ## A qué accede
