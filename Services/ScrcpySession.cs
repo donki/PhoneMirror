@@ -89,7 +89,27 @@ public sealed class ScrcpySession : IAsyncDisposable
 
     public int MaxFps { get; init; } = 60;
 
+    /// <summary>
+    /// Tiempo maximo para tener el espejo en marcha. Sin limite, un servidor que acepta la conexion
+    /// y no manda nada dejaba la ventana en «Conectando…» para siempre (y sin poder conectar otra vez).
+    /// </summary>
+    internal static TimeSpan StartTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
     public async Task StartAsync(CancellationToken cancellationToken = default)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(StartTimeout);
+        try
+        {
+            await StartCoreAsync(limit.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"El movil no ha empezado a mandar la pantalla en {StartTimeout.TotalSeconds:0} s.");
+        }
+    }
+
+    private async Task StartCoreAsync(CancellationToken cancellationToken)
     {
         var serverPath = Path.Combine(BundledAssets.Root, "scrcpy-server");
         if (!File.Exists(serverPath))
@@ -127,6 +147,8 @@ public sealed class ScrcpySession : IAsyncDisposable
         _controlTask = Control.ReadLoopAsync(_cancellation.Token);
     }
 
+    private static readonly TimeSpan DummyByteTimeout = TimeSpan.FromSeconds(1);
+
     private async Task<TcpClient> ConnectAsync(bool expectDummyByte, CancellationToken cancellationToken)
     {
         var deadline = DateTime.UtcNow.AddSeconds(15);
@@ -147,14 +169,17 @@ public sealed class ScrcpySession : IAsyncDisposable
                 if (!expectDummyByte)
                     return client;
 
+                // ReadTimeout no vale para ReadAsync: el segundo de espera va por un token propio.
                 var dummy = new byte[1];
                 var stream = client.GetStream();
-                stream.ReadTimeout = 1000;
-                var read = await stream.ReadAsync(dummy, cancellationToken).ConfigureAwait(false);
+                using var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                attempt.CancelAfter(DummyByteTimeout);
+                var read = await stream.ReadAsync(dummy, attempt.Token).ConfigureAwait(false);
                 if (read == 1)
                     return client;
             }
-            catch (Exception ex) when (ex is SocketException or IOException)
+            catch (Exception ex) when (ex is SocketException or IOException
+                                       || ex is OperationCanceledException && !cancellationToken.IsCancellationRequested)
             {
                 last = ex;
             }
@@ -250,8 +275,16 @@ public sealed class ScrcpySession : IAsyncDisposable
         }
         finally
         {
-            decoder?.Dispose();
-            Ended?.Invoke(reason);
+            try
+            {
+                decoder?.Dispose();
+                Ended?.Invoke(reason);
+            }
+            catch (Exception ex)
+            {
+                // Cerrando: que un fallo al soltar el descodificador no se pierda como tarea rota.
+                ServerOutput?.Invoke(ex.ToString());
+            }
         }
     }
 

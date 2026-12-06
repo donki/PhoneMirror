@@ -301,12 +301,33 @@ public partial class MainWindow : Window
         _tray = Desktop.Current.CreateTray(Loc.Get("TrayOpen"), Loc.Get("TrayQuit"));
         _tray.SetText(Loc.Get("TrayWaiting"));
         _tray.Activated += (_, _) => ShowFromTray();
-        _tray.QuitRequested += (_, _) =>
+        _tray.QuitRequested += async (_, _) => await QuitAsync();
+    }
+
+    /// <summary>Lo mas que se espera a cerrar la sesion al salir.</summary>
+    internal static TimeSpan QuitTimeout { get; set; } = TimeSpan.FromSeconds(5);
+
+    /// <summary>
+    /// «Salir» de verdad. Primero se cierra la sesion (servidor de scrcpy en el movil, el adb que lo
+    /// lanzo y la redireccion del puerto) y despues se apaga la aplicacion: antes se apagaba sin
+    /// esperar y quedaban un adb huerfano y el puerto redirigido. Sin esperar para siempre.
+    /// </summary>
+    internal async Task QuitAsync()
+    {
+        if (_quitting)
+            return;
+        _quitting = true;
+        try
         {
-            _quitting = true;
-            Close();
-            Desktop.Current.Shutdown();
-        };
+            await DisconnectAsync().WaitAsync(QuitTimeout);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write($"al salir: {ex.Message}");
+        }
+
+        Close();
+        Desktop.Current.Shutdown();
     }
 
     private void ShowFromTray()
@@ -362,7 +383,21 @@ public partial class MainWindow : Window
         SetStatus(Loc.Get(enabled ? "OpenOnConnectOn" : "OpenOnConnectOff"));
     }
 
-    private async Task RefreshDevicesAsync()
+    private Task? _refresh;
+
+    /// <summary>
+    /// Mira que moviles hay. Si ya se esta mirando, se espera a esa vuelta en vez de lanzar otro
+    /// adb: con adb lento (arrancando su servidor, el PC sin memoria) el temporizador de tres
+    /// segundos apilaba un adb tras otro, y varios a la vez arrancando el servidor se pelean.
+    /// </summary>
+    private Task RefreshDevicesAsync()
+    {
+        if (_refresh is { IsCompleted: false } running)
+            return running;
+        return _refresh = RefreshDevicesCoreAsync();
+    }
+
+    private async Task RefreshDevicesCoreAsync()
     {
         if (!_adb.IsAvailable)
         {
@@ -593,6 +628,8 @@ public partial class MainWindow : Window
         }
 
         _connectedSerial = null;
+        lock (_frameGate)
+            _pendingWidth = 0;   // un cuadro que llegara tarde no se pinta en la sesion siguiente
         Mirror.Source = null;
         _bitmap = null;
         FpsText.Text = string.Empty;
@@ -627,40 +664,64 @@ public partial class MainWindow : Window
         Height = bounds.Height;
     }
 
+    // El ultimo cuadro que ha llegado y aun no se ha pintado (lo protege _frameGate).
+    private readonly object _frameGate = new();
+    private byte[] _pendingPixels = [];
+    private int _pendingWidth;
+    private int _pendingHeight;
+    private bool _paintQueued;
+
     /// <summary>
-    /// Llega desde el hilo de video. Se copia al mapa de bits de forma sincrona: el bufer que
-    /// trae se reutiliza para el cuadro siguiente, asi que hay que vaciarlo antes de volver.
+    /// Llega desde el hilo de video. Se copia el cuadro (el bufer que trae se reutiliza para el
+    /// siguiente) y se pide pintarlo, sin esperar a la interfaz: antes el hilo de video se quedaba
+    /// en un Dispatcher.Invoke hasta que la ventana pintaba, y con la ventana ocupada (o cerrando)
+    /// los dos se esperaban. Si la interfaz va por detras, se pinta solo el ultimo cuadro.
     /// </summary>
     private void OnFrameReady(VideoFrame frame)
     {
-        try
+        var size = frame.Width * frame.Height * 4;
+        if (frame.Width <= 0 || frame.Height <= 0 || frame.Pixels.Length < size)
+            return;
+
+        lock (_frameGate)
         {
-            Dispatcher.Invoke(() =>
-            {
-                if (_session is null)
-                    return;
-
-                if (_bitmap is null || _bitmap.PixelWidth != frame.Width || _bitmap.PixelHeight != frame.Height)
-                {
-                    _bitmap = new WriteableBitmap(frame.Width, frame.Height, 96, 96, PixelFormats.Bgra32, null);
-                    Mirror.Source = _bitmap;
-                }
-
-                _bitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), frame.Pixels, frame.Width * 4, 0);
-
-                _fpsCount++;
-                var elapsed = DateTime.UtcNow - _fpsSince;
-                if (elapsed.TotalSeconds >= 1)
-                {
-                    FpsText.Text = $"{_fpsCount / elapsed.TotalSeconds:0} fps";
-                    _fpsCount = 0;
-                    _fpsSince = DateTime.UtcNow;
-                }
-            }, DispatcherPriority.Render);
+            if (_pendingPixels.Length != size)
+                _pendingPixels = new byte[size];
+            Buffer.BlockCopy(frame.Pixels, 0, _pendingPixels, 0, size);
+            _pendingWidth = frame.Width;
+            _pendingHeight = frame.Height;
+            if (_paintQueued)
+                return;
+            _paintQueued = true;
         }
-        catch (TaskCanceledException)
+
+        Dispatcher.BeginInvoke(PaintPendingFrame, DispatcherPriority.Render);
+    }
+
+    private void PaintPendingFrame()
+    {
+        lock (_frameGate)
         {
-            // La ventana se esta cerrando.
+            _paintQueued = false;
+            if (_session is null || _pendingWidth <= 0)
+                return;
+
+            if (_bitmap is null || _bitmap.PixelWidth != _pendingWidth || _bitmap.PixelHeight != _pendingHeight)
+            {
+                _bitmap = new WriteableBitmap(_pendingWidth, _pendingHeight, 96, 96, PixelFormats.Bgra32, null);
+                Mirror.Source = _bitmap;
+            }
+
+            _bitmap.WritePixels(new Int32Rect(0, 0, _pendingWidth, _pendingHeight), _pendingPixels, _pendingWidth * 4, 0);
+        }
+
+        _fpsCount++;
+        var elapsed = DateTime.UtcNow - _fpsSince;
+        if (elapsed.TotalSeconds >= 1)
+        {
+            FpsText.Text = $"{_fpsCount / elapsed.TotalSeconds:0} fps";
+            _fpsCount = 0;
+            _fpsSince = DateTime.UtcNow;
         }
     }
 

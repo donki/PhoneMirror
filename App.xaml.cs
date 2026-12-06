@@ -32,14 +32,34 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, ex) =>
             AppLog.Write($"error fatal: {ex.ExceptionObject}");
 
-        Launch(e.Args);
+        try
+        {
+            Launch(e.Args);
+        }
+        catch (Exception ex)
+        {
+            // Sin ventana no hay aplicacion. Antes el error lo recogia DispatcherUnhandledException y
+            // quedaba un proceso vivo sin ventana ni forma de cerrarlo: se dice y se sale.
+            AppLog.Write($"error al arrancar: {ex}");
+            try { MessageBox.Show(ex.Message, "sOC Phone Mirror", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception) { }
+            Shutdown(1);
+        }
     }
 
     /// <summary>Un error que nadie esperaba: al registro y a la barra de estado; la aplicacion sigue.</summary>
     internal void OnUnexpected(Exception ex)
     {
         AppLog.Write($"error no controlado: {ex}");
-        (MainWindow as MainWindow)?.ShowError(ex.Message);
+        try
+        {
+            (MainWindow as MainWindow)?.ShowError(ex.Message);
+        }
+        catch (Exception again)
+        {
+            // Un fallo al avisar dentro del manejador de fallos cerraria la aplicacion.
+            AppLog.Write($"error al avisar del error: {again.Message}");
+        }
     }
 
     /// <summary>Tema, Assets, otras ventanas abiertas y la ventana principal (o la bandeja).</summary>

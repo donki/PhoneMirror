@@ -127,12 +127,32 @@ public sealed class AdbService
         foreach (var sdk in SdkCandidates)
             candidates.Add(Path.Combine(sdk, "platform-tools", "adb.exe"));
 
+        // Las carpetas de red del PATH no: preguntar por un fichero en un servidor apagado o una
+        // unidad de red desconectada deja la ventana sin contestar decenas de segundos.
         foreach (var dir in (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(';', StringSplitOptions.RemoveEmptyEntries))
-            candidates.Add(Path.Combine(dir.Trim(), "adb.exe"));
+        {
+            if (IsLocalFolder(dir.Trim()))
+                candidates.Add(Path.Combine(dir.Trim(), "adb.exe"));
+        }
 
         candidates.AddRange(LooseCandidates());
 
         return candidates.FirstOrDefault(p => { try { return File.Exists(p); } catch (Exception) { return false; } });
+    }
+
+    /// <summary>Carpeta de un disco de este PC: ni \\servidor\..., ni una unidad de red, ni una ruta relativa.</summary>
+    internal static bool IsLocalFolder(string folder)
+    {
+        try
+        {
+            if (folder.Length < 3 || folder.StartsWith(@"\\", StringComparison.Ordinal) || !Path.IsPathFullyQualified(folder))
+                return false;
+            return new DriveInfo(Path.GetPathRoot(folder)!).DriveType is not (DriveType.Network or DriveType.NoRootDirectory);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
     }
 
     public async Task<IReadOnlyList<AdbDevice>> ListDevicesAsync(CancellationToken cancellationToken = default)
@@ -169,7 +189,7 @@ public sealed class AdbService
     }
 
     public Task PushAsync(string serial, string localPath, string remotePath, CancellationToken cancellationToken = default) =>
-        RunAsync(["-s", serial, "push", localPath, remotePath], cancellationToken);
+        RunAsync(["-s", serial, "push", localPath, remotePath], TransferTimeout, cancellationToken);
 
     public Task ForwardAsync(string serial, int localPort, string remoteSocket, CancellationToken cancellationToken = default) =>
         RunAsync(["-s", serial, "forward", $"tcp:{localPort}", remoteSocket], cancellationToken);
@@ -181,7 +201,7 @@ public sealed class AdbService
         RunAsync(["-s", serial, "shell", command], cancellationToken);
 
     public Task InstallAsync(string serial, string apkPath, CancellationToken cancellationToken = default) =>
-        RunAsync(["-s", serial, "install", "-r", apkPath], cancellationToken);
+        RunAsync(["-s", serial, "install", "-r", apkPath], TransferTimeout, cancellationToken);
 
     // -----------------------------------------------------------------------
     //  Por Wi-Fi
@@ -256,23 +276,114 @@ public sealed class AdbService
         return process;
     }
 
-    public async Task<string> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    /// <summary>
+    /// Tiempo maximo de una orden corta de adb (devices, forward, connect…). Un adb que no contesta
+    /// —un servidor a medio arrancar, un movil en un estado raro, un PC sin memoria— no puede dejar
+    /// la aplicacion esperando para siempre, ni acumular un adb nuevo cada tres segundos.
+    /// </summary>
+    internal static TimeSpan DefaultTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Para lo que copia ficheros (push, install): un APK grande tarda.</summary>
+    internal static TimeSpan TransferTimeout { get; set; } = TimeSpan.FromMinutes(15);
+
+    // Mientras no se sabe si el servidor de adb esta en marcha, las ordenes van de una en una: dos
+    // clientes que lo arrancan a la vez se pelean por el puerto 5037 y el que pierde aborta
+    // (0xc0000409 en ucrtbase.dll, un «fallo» que la Store apunta a la aplicacion). Con el
+    // servidor ya contestando, van en paralelo.
+    private static readonly SemaphoreSlim ServerGate = new(1, 1);
+    private static volatile bool _serverUp;
+
+    /// <summary>Se sabe que el servidor de adb contesta (la ultima orden fue bien).</summary>
+    internal static bool ServerKnownUp { get => _serverUp; set => _serverUp = value; }
+
+    public Task<string> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken) =>
+        RunAsync(arguments, DefaultTimeout, cancellationToken);
+
+    public async Task<string> RunAsync(IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
     {
+        if (_serverUp)
+            return await RunTrackedAsync(arguments, timeout, cancellationToken).ConfigureAwait(false);
+
+        await ServerGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await RunTrackedAsync(arguments, timeout, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            ServerGate.Release();
+        }
+    }
+
+    private async Task<string> RunTrackedAsync(IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var output = await RunOnceAsync(arguments, timeout, cancellationToken).ConfigureAwait(false);
+            _serverUp = true;
+            return output;
+        }
+        catch (Exception)
+        {
+            // No se sabe si el que ha fallado es el servidor: la siguiente vuelve a ir sola.
+            _serverUp = false;
+            throw;
+        }
+    }
+
+    private async Task<string> RunOnceAsync(IReadOnlyList<string> arguments, TimeSpan timeout, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
         using var process = new Process { StartInfo = Start(arguments) };
         process.Start();
 
-        var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
-        var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
-        await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(timeout);
 
-        var output = await stdout.ConfigureAwait(false);
-        var error = await stderr.ConfigureAwait(false);
+        var stdout = process.StandardOutput.ReadToEndAsync(limit.Token);
+        var stderr = process.StandardError.ReadToEndAsync(limit.Token);
+        string output, error;
+        try
+        {
+            await process.WaitForExitAsync(limit.Token).ConfigureAwait(false);
+            output = await stdout.ConfigureAwait(false);
+            error = await stderr.ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            // Se ha pasado de tiempo o lo han cancelado: el adb que se ha quedado colgado se mata
+            // (solo el cliente: el servidor de adb es otro proceso y lo usan mas programas).
+            Kill(process);
+            Observe(stdout);
+            Observe(stderr);
+            if (cancellationToken.IsCancellationRequested)
+                throw;
+            throw new TimeoutException($"adb {string.Join(' ', arguments)}: sin respuesta en {timeout.TotalSeconds:0} s");
+        }
 
         if (process.ExitCode != 0)
             throw new InvalidOperationException($"adb {string.Join(' ', arguments)}: {(error.Length > 0 ? error : output).Trim()}");
 
         return output;
     }
+
+    private static void Kill(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+                process.Kill();
+        }
+        catch (Exception)
+        {
+            // Ya habia terminado, o no se deja: no hay nada mas que hacer.
+        }
+    }
+
+    /// <summary>La lectura cortada a medias acaba en error: que no salga como «error no controlado».</summary>
+    private static void Observe(Task task) =>
+        task.ContinueWith(t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
 
     private ProcessStartInfo Start(IReadOnlyList<string> arguments)
     {

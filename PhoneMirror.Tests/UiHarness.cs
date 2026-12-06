@@ -434,7 +434,14 @@ internal sealed class FakeDesktop : IDesktop
 
     public void ShowInstance(Instances.Instance instance) => Shown.Add(instance);
 
-    public void Shutdown() => Shutdowns++;
+    /// <summary>Lo que se mira justo al apagar (que la sesion ya este cerrada, por ejemplo).</summary>
+    public Action? ShuttingDown { get; set; }
+
+    public void Shutdown()
+    {
+        ShuttingDown?.Invoke();
+        Shutdowns++;
+    }
 
     public FakeScrcpyServer Server => Servers[^1];
 }

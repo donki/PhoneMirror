@@ -2,6 +2,24 @@ using System.Text;
 
 Console.OutputEncoding = Encoding.UTF8;
 
+// Con FAKE_ADB_PIDS, cada adb de mentira apunta su numero de proceso (para ver si alguien lo mata).
+if (Environment.GetEnvironmentVariable("FAKE_ADB_PIDS") is { Length: > 0 } pids)
+{
+    for (var attempt = 0; attempt < 50; attempt++)
+    {
+        try
+        {
+            using var file = new FileStream(pids, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+            file.Write(Encoding.UTF8.GetBytes(Environment.ProcessId + Environment.NewLine));
+            break;
+        }
+        catch (IOException)
+        {
+            Thread.Sleep(10);
+        }
+    }
+}
+
 if (Environment.GetEnvironmentVariable("FAKE_ADB_LOG") is { Length: > 0 } log)
 {
     // Varios adb de mentira pueden escribir a la vez: se reintenta compartiendo el fichero.

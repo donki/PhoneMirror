@@ -1,5 +1,49 @@
 ﻿# Changelog — sOC Phone Mirror
 
+## 2026.12.6.0 — Sin cuelgues ni adb huérfanos / No hangs or orphaned adb
+
+**Español**
+
+- **adb ya no puede dejar la aplicación esperando para siempre.** Cada orden tiene un tiempo
+  máximo (30 s; 15 min para copiar o instalar) y, si se pasa o se cancela, el adb que se ha quedado
+  colgado se cierra.
+- **No se lanzan adb unos encima de otros.** Con adb lento (arrancando su servidor o con el PC sin
+  memoria) la búsqueda de móviles cada tres segundos apilaba un adb tras otro; ahora espera a la
+  búsqueda que ya está en marcha. Y mientras el servidor de adb no contesta, las órdenes van de una
+  en una: dos que lo arrancan a la vez se pelean por el puerto y el que pierde se cierra de golpe
+  (un fallo que la Store apuntaba a la aplicación).
+- **«Conectando…» ya no se queda para siempre.** Si el móvil acepta la conexión pero no manda la
+  pantalla, a los 30 s se dice y se puede volver a conectar.
+- **El vídeo no espera a la ventana.** Cada cuadro se deja listo y la ventana pinta el último que
+  haya; antes el hilo del vídeo se quedaba esperando a que la ventana pintara.
+- **«Salir» cierra antes la sesión** (el servidor del móvil, su adb y el puerto redirigido) y
+  después la aplicación, sin esperar más de 5 s.
+- Un error al arrancar se dice y la aplicación se cierra, en vez de quedarse un proceso sin ventana.
+- Las carpetas de red del PATH no se miran al buscar adb (un servidor apagado dejaba la ventana sin
+  contestar), avisar a Windows del cambio del PATH no espera a ventanas colgadas de otros programas,
+  y un portapapeles del móvil con un tamaño imposible cierra el canal en vez de tumbar la aplicación.
+- 17 pruebas nuevas (`CuelguesTests`).
+
+**English**
+
+- **adb can no longer leave the app waiting forever.** Every command has a time limit (30 s;
+  15 min to copy or install) and a stuck adb is closed when it runs out or is cancelled.
+- **No more adb piled on top of each other.** With a slow adb (starting its server, or the PC out of
+  memory) the phone search every three seconds stacked one adb after another; now it waits for the
+  search already running. While the adb server is not answering, commands go one at a time: two
+  starting it at once fight for the port and the loser aborts (a failure the Store blamed on the app).
+- **"Connecting…" no longer lasts forever.** If the phone accepts the connection but never sends the
+  screen, after 30 s it says so and you can connect again.
+- **Video does not wait for the window.** Each frame is left ready and the window paints the latest
+  one; before, the video thread waited for the window to paint.
+- **"Quit" closes the session first** (the server on the phone, its adb and the forwarded port) and
+  then the app, waiting no more than 5 s.
+- A startup error is shown and the app exits, instead of leaving a process without a window.
+- Network folders in PATH are skipped when looking for adb, telling Windows about the PATH change
+  does not wait for other programs' hung windows, and an impossible clipboard size from the phone
+  closes the channel instead of bringing the app down.
+- 17 new tests (`CuelguesTests`).
+
 ## Sin versión nueva (2026-12-06) — Cobertura con la medida común / Coverage with the shared measure
 
 **Español**

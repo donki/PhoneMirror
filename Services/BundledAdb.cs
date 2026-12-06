@@ -68,7 +68,13 @@ public static class BundledAdb
     internal static Func<RegistryKey> Root { get; set; } = () => Registry.CurrentUser;
 
     /// <summary>Avisa a Windows de que ha cambiado el entorno (las pruebas lo cambian por nada).</summary>
-    internal static Action Broadcast { get; set; } = () => SendMessageTimeout(HwndBroadcast, WmSettingChange, IntPtr.Zero, "Environment", 0, 5000, out _);
+    /// <remarks>
+    /// Con SMTO_ABORTIFHUNG: sin el, cada ventana colgada de otro programa dejaba esta esperando
+    /// hasta cinco segundos (en el hilo de la interfaz, al abrirse por primera vez).
+    /// </remarks>
+    internal static Action Broadcast { get; set; } = () => SendMessageTimeout(HwndBroadcast, WmSettingChange, IntPtr.Zero, "Environment", SmtoAbortIfHung, 1000, out _);
+
+    private const uint SmtoAbortIfHung = 0x0002;
 
     public static bool EnsureOnUserPath()
     {

@@ -48,6 +48,9 @@ public sealed class ControlChannel : IDisposable
 
     private const int InjectTextMaxLength = 300;
 
+    /// <summary>Lo mas que se acepta del portapapeles del movil (el servidor no manda mas de 256 KB).</summary>
+    internal const int MaxClipboardBytes = 1 << 20;
+
     private readonly NetworkStream _stream;
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private long _clipboardSequence;
@@ -194,6 +197,10 @@ public sealed class ControlChannel : IDisposable
                     case DeviceClipboard:
                         await ReadExactlyAsync(header.AsMemory(0, 4), cancellationToken).ConfigureAwait(false);
                         var length = BinaryPrimitives.ReadInt32BigEndian(header);
+                        // Una longitud imposible es un flujo roto, no algo que reservar (negativa o
+                        // de gigas tumbaba el hilo con OverflowException/OutOfMemoryException).
+                        if (length < 0 || length > MaxClipboardBytes)
+                            throw new IOException($"Portapapeles del movil con longitud invalida: {length}");
                         var text = new byte[length];
                         await ReadExactlyAsync(text, cancellationToken).ConfigureAwait(false);
                         ClipboardReceived?.Invoke(Encoding.UTF8.GetString(text));
