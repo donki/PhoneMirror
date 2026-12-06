@@ -47,11 +47,17 @@ public sealed class CuelguesTests : IDisposable
         return File.Exists(log) ? File.ReadAllLines(log) : [];
     }
 
-    /// <summary>Los adb de mentira lanzados en esta prueba que siguen vivos.</summary>
-    private int FakeAdbsAlive()
+    /// <summary>
+    /// Los adb de mentira de esta prueba (los que llevan <paramref name="marker"/> en los argumentos)
+    /// que siguen vivos. Otros que lance a la vez alguna ventana de otra prueba no cuentan.
+    /// </summary>
+    private int FakeAdbsAlive(string marker)
     {
         var path = Path.Combine(_dir, "pids.txt");
-        var pids = File.Exists(path) ? File.ReadAllLines(path).Where(l => l.Length > 0).Select(int.Parse).ToList() : [];
+        var pids = File.Exists(path)
+            ? File.ReadAllLines(path).Where(l => l.Contains(marker, StringComparison.Ordinal)).Select(l => int.Parse(l.Split(' ')[0])).ToList()
+            : [];
+        Assert.NotEmpty(pids);
         return pids.Count(pid =>
         {
             try
@@ -79,14 +85,15 @@ public sealed class CuelguesTests : IDisposable
     public async Task Adb_QueNoContesta_SeCortaPorTiempo_YSeMata()
     {
         Rules("devices\t\t0\t60000");
+        var marker = Guid.NewGuid().ToString("N");
         var watch = Stopwatch.StartNew();
 
-        var ex = await Assert.ThrowsAsync<TimeoutException>(() => _adb.RunAsync(["devices", "-l"], TimeSpan.FromMilliseconds(700), CancellationToken.None));
+        var ex = await Assert.ThrowsAsync<TimeoutException>(() => _adb.RunAsync(["devices", marker], TimeSpan.FromMilliseconds(700), CancellationToken.None));
 
         Assert.True(watch.Elapsed < TimeSpan.FromSeconds(20), $"tardo {watch.Elapsed}");
-        Assert.StartsWith("adb devices -l: ", ex.Message);
-        await WaitUntil(() => FakeAdbsAlive() == 0);
-        Assert.Equal(0, FakeAdbsAlive());
+        Assert.StartsWith($"adb devices {marker}: ", ex.Message);
+        await WaitUntil(() => FakeAdbsAlive(marker) == 0);
+        Assert.Equal(0, FakeAdbsAlive(marker));
         Assert.False(AdbService.ServerKnownUp);
     }
 
@@ -98,8 +105,8 @@ public sealed class CuelguesTests : IDisposable
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => _adb.ConnectAsync("192.168.1.9", cts.Token));
 
-        await WaitUntil(() => FakeAdbsAlive() == 0);
-        Assert.Equal(0, FakeAdbsAlive());
+        await WaitUntil(() => FakeAdbsAlive("192.168.1.9") == 0);
+        Assert.Equal(0, FakeAdbsAlive("192.168.1.9"));
     }
 
     [Fact]
