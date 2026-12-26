@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="{{Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{AppTitle}}</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/web.css">
+<script src="/mirror.js" defer></script>
+</head>
+<body>
+<main class="mirror">
+<nav class="bar">
+<button type="button" data-key="back" title="{{BackTooltip}}" aria-label="{{BackTooltip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 5l-7 7 7 7"/></svg></button>
+<button type="button" data-key="home" title="{{HomeTooltip}}" aria-label="{{HomeTooltip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></button>
+<button type="button" data-key="recents" title="{{RecentsTooltip}}" aria-label="{{RecentsTooltip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+<button type="button" data-key="notifications" title="{{NotificationsTooltip}}" aria-label="{{NotificationsTooltip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg></button>
+<button type="button" data-key="rotate" title="{{RotateTooltip}}" aria-label="{{RotateTooltip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-3-6.2M20 3v4h-4"/></svg></button>
+<button type="button" data-key="voldown" title="{{VolumeDownTooltip}}" aria-label="{{VolumeDownTooltip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 12h4"/></svg></button>
+<button type="button" data-key="volup" title="{{VolumeUpTooltip}}" aria-label="{{VolumeUpTooltip}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 12h5M19.5 9.5v5"/></svg></button>
+<button type="button" id="logout" title="{{WebLogout}}" aria-label="{{WebLogout}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9"/></svg></button>
+</nav>
+<div class="stage" id="stage">
+<canvas id="screen" tabindex="0" hidden aria-label="{{WebScreen}}"></canvas>
+<p class="notice" id="notice" role="status" data-none="{{WebNoPhone}}" data-offline="{{WebOffline}}">{{WebWaiting}}</p>
+</div>
+<form class="write row" id="write">
+<input id="text" autocomplete="off" placeholder="{{WebWrite}}" aria-label="{{WebWrite}}">
+<button class="primary" title="{{WebSend}}" aria-label="{{WebSend}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
+</form>
+</main>
+</body>
+</html>

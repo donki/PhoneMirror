@@ -228,6 +228,23 @@ public sealed class CuelguesVentanaTests : UiTest
 {
     private static bool Connected(MainWindow w) => Ui.Field<object?>(w, "_session") is not null;
 
+    /// <summary>Cerrada mientras arranca, no puede quedarse buscando moviles para siempre.</summary>
+    [Fact]
+    public void CerradaMientrasArranca_ElRelojNoSeEnciende()
+    {
+        Rule("devices\tList of devices attached\\n\t0\t300");
+        Ui.Run(() =>
+        {
+            var w = new MainWindow();
+            w.Show();
+            Ui.WaitFor(() => AdbCalls().Length > 0);
+            typeof(MainWindow).GetField("_quitting", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(w, true);
+            w.Close();
+            Ui.WaitFor(() => false, 1500, fail: false);
+            Assert.False(Ui.Field<System.Windows.Threading.DispatcherTimer>(w, "_deviceTimer").IsEnabled);
+        });
+    }
+
     [Fact]
     public void Cuadros_ElHiloDeVideoNoEsperaALaVentana_YSePintaElUltimo()
     {

@@ -66,6 +66,7 @@ public partial class MainWindow : Window
         {
             _closed = true;
             _deviceTimer.Stop();
+            _ = StopWebAsync();
         };
         Loaded += async (_, _) =>
         {
@@ -78,6 +79,8 @@ public partial class MainWindow : Window
             if (Desktop.Current.EnsureAdbOnPath())
                 SetStatus(Loc.Format("AdbOnPath", BundledAdb.Folder));
             await RefreshDevicesAsync();
+            if (_closed)
+                return;   // cerrada mientras arrancaba: el reloj ya no lo pararia nadie
             _deviceTimer.Start();
 
             // Los moviles que se conectaron por Wi-Fi otras veces: se les vuelve a llamar en
@@ -128,6 +131,7 @@ public partial class MainWindow : Window
         OpenOnConnectButton.IsChecked = OpenOnConnect.IsEnabled;
         _loadingToggles = false;
 
+        StartWebIfEnabled();
 
         PreviewKeyDown += OnPreviewKeyDown;
         PreviewKeyUp += OnPreviewKeyUp;
@@ -162,6 +166,7 @@ public partial class MainWindow : Window
         TopmostButton.ToolTip = Loc.Get("AlwaysOnTopTooltip");
         OpenOnConnectButton.ToolTip = Loc.Get("OpenOnConnectTooltip");
         _tray?.SetText(Loc.Get("TrayWaiting"));
+        WebButton.ToolTip = Loc.Get(_web is null ? "WebTooltip" : "WebTooltipOn");
         LanguageButton.ToolTip = Loc.Get("LanguageTooltip");
         AboutButton.ToolTip = Loc.Get("AboutTooltip");
         UpdatePlaceholder();
@@ -290,7 +295,8 @@ public partial class MainWindow : Window
     {
         ShowTrayIcon();
         await EnsureAdbAsync();
-        _deviceTimer.Start();
+        if (!_closed)
+            _deviceTimer.Start();
     }
 
     private void ShowTrayIcon()
@@ -628,6 +634,7 @@ public partial class MainWindow : Window
         }
 
         _connectedSerial = null;
+        _webFrames?.Clear();
         lock (_frameGate)
             _pendingWidth = 0;   // un cuadro que llegara tarde no se pinta en la sesion siguiente
         Mirror.Source = null;
@@ -683,6 +690,7 @@ public partial class MainWindow : Window
         if (frame.Width <= 0 || frame.Height <= 0 || frame.Pixels.Length < size)
             return;
 
+        _webFrames?.Submit(frame);
         lock (_frameGate)
         {
             if (_pendingPixels.Length != size)
@@ -1028,6 +1036,85 @@ public partial class MainWindow : Window
         if (text.Length > 0)
             await control.SetClipboardAsync(text, paste: true);
     }
+
+    // =====================================================================
+    //  Acceso web
+    // =====================================================================
+
+    private WebMirrorServer? _web;
+    // Lo lee el hilo de video; null = apagado, y entonces los cuadros no se copian.
+    private volatile WebFrames? _webFrames;
+
+    private void StartWebIfEnabled()
+    {
+        try
+        {
+            if (WebAccessSettings.Load() is { Enabled: true } settings)
+                StartWeb(settings);
+        }
+        catch (Exception ex)
+        {
+            SetStatus(Loc.Format("WebFailed", ex.Message));
+        }
+    }
+
+    private void StartWeb(WebAccessSettings settings)
+    {
+        var frames = new WebFrames();
+        _web = new WebMirrorServer(settings, frames, WebPhoneNow);
+        _webFrames = frames;
+        // Con la pantalla quieta el movil no manda cuadros: se empieza con lo que ya se ve.
+        lock (_frameGate)
+        {
+            if (_session is not null && _pendingWidth > 0)
+                frames.Submit(new VideoFrame(_pendingWidth, _pendingHeight, _pendingPixels));
+        }
+
+        ShowWebState();
+        AppLog.Write($"acceso web encendido en el puerto {_web.Port}");
+    }
+
+    private async Task StopWebAsync()
+    {
+        var web = _web;
+        _web = null;
+        _webFrames = null;
+        if (web is null)
+            return;
+        await web.DisposeAsync();
+        AppLog.Write("acceso web apagado");
+    }
+
+    private void ShowWebState()
+    {
+        WebButton.SetResourceReference(ForegroundProperty, _web is null ? "TextSecondary" : "PrimaryText");
+        WebButton.ToolTip = Loc.Get(_web is null ? "WebTooltip" : "WebTooltipOn");
+    }
+
+    /// <summary>El movil de esta ventana para el acceso web (se llama desde otros hilos).</summary>
+    private WebPhone? WebPhoneNow() =>
+        _session is { Control: { } control } session ? new WebPhone(session.DeviceName, control, session.VideoWidth, session.VideoHeight) : null;
+
+    /// <summary>Guarda los ajustes y los aplica: siempre se reinicia, para que una contraseña nueva eche a quien este dentro.</summary>
+    internal async Task<IReadOnlyList<string>> ApplyWebAsync(WebAccessSettings settings)
+    {
+        await StopWebAsync();
+        try
+        {
+            settings.Save();
+            if (settings.Enabled)
+                StartWeb(settings);
+        }
+        finally
+        {
+            ShowWebState();
+        }
+
+        return _web?.Urls() ?? [];
+    }
+
+    private void OnWebClick(object sender, RoutedEventArgs e) =>
+        new WebAccessWindow(WebAccessSettings.Load(), _web?.Urls() ?? [], ApplyWebAsync) { Owner = this }.ShowDialog();
 
     private void OnTopmostChanged(object sender, RoutedEventArgs e) => Topmost = TopmostButton.IsChecked == true;
 

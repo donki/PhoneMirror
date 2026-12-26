@@ -29,9 +29,12 @@ WHAT YOU CAN DO
 • Save a screenshot of the phone's screen with one click.
 • Drag an APK to install it, or any file to copy it to the phone.
 • One window per phone if you have several connected.
+• See and control the phone from a browser on another device on your network, with a user and password
+  (off by default).
 
-NOTHING LEAVES YOUR PC
-Everything travels over the USB cable between the PC and the phone. No server, no account, nothing
+NOTHING GOES TO THE INTERNET
+Everything travels between the PC and the phone, over the USB cable or your Wi-Fi. Only if you turn on
+web access the screen also goes, encrypted, to the browsers on your network that sign in. No server, no account, nothing
 goes to the internet. No ads, no trackers, no analytics.
 
 WHAT IT NEEDS
@@ -46,8 +49,9 @@ Free software under the MIT licence. Spanish and English, light and dark mode.
 ## What's new in this version
 
 ```
-The menu of the icon next to the clock looks the same as in the other sOC apps, with icons, in
-light and dark theme.
+Web access: turn it on with the globe button and control the phone from a browser on another device on
+your network. With user and password, encrypted and off by default.
+Right-click menu on text boxes. It no longer keeps waiting if adb does not answer.
 ```
 
 ## Product features
@@ -61,7 +65,8 @@ Back, home, recents, notifications, screen, rotate and volume
 One-click screenshot
 Drag an APK to install it or a file to copy it
 One window per connected phone
-All over the USB cable: nothing goes online
+Web access from your network, with a password and off by default
+Nothing goes to the internet
 Free software, Spanish and English, light and dark
 ```
 

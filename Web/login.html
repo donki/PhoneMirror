@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="{{Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{AppTitle}}</title>
+<link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/web.css">
+<script src="/login.js" defer></script>
+</head>
+<body>
+<main class="login">
+<form class="card" id="form">
+<div class="brand"><img src="/logo.png" alt=""><h1>{{AppTitle}}</h1></div>
+<label for="user">{{WebUserLabel}}</label>
+<input id="user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+<label for="password">{{WebPasswordLabel}}</label>
+<div class="row"><input id="password" type="password" autocomplete="current-password" required>
+<button type="button" id="eye" title="{{WebShowPassword}}" aria-label="{{WebShowPassword}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+<p class="error" id="error" role="alert" data-offline="{{WebOffline}}"></p>
+<div class="actions"><button class="primary" id="enter" title="{{WebEnter}}" aria-label="{{WebEnter}}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+</form>
+</main>
+</body>
+</html>

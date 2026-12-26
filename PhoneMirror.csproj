@@ -13,9 +13,9 @@
     <RootNamespace>PhoneMirror</RootNamespace>
     <AssemblyName>sOCPhoneMirror</AssemblyName>
     <ApplicationTitle>sOC Phone Mirror</ApplicationTitle>
-    <Version>2026.12.7.0</Version>
-    <AssemblyVersion>2026.12.7.0</AssemblyVersion>
-    <FileVersion>2026.12.7.0</FileVersion>
+    <Version>2026.12.26.0</Version>
+    <AssemblyVersion>2026.12.26.0</AssemblyVersion>
+    <FileVersion>2026.12.26.0</FileVersion>
     <Product>sOC Phone Mirror</Product>
     <Company>Socratic</Company>
     <Copyright>Copyright © 2026 Socratic</Copyright>
@@ -63,6 +63,9 @@
       carpeta Assets si no esta y copia o actualiza lo que falte o sea de otra version. Los sueltos
       de arriba se quedan para el MSIX (el alias adb.exe del manifiesto apunta a ellos).
     -->
+    <!-- Las paginas del acceso web (WebMirrorServer). -->
+    <EmbeddedResource Include="Web\*" LogicalName="Web/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets\logo.png" LogicalName="Web/logo.png" />
     <EmbeddedResource Include="Assets\scrcpy-server" LogicalName="Assets/scrcpy-server" />
     <EmbeddedResource Include="Assets\platform-tools\*" LogicalName="Assets/platform-tools/%(Filename)%(Extension)" />
     <!--

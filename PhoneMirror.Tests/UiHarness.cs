@@ -456,6 +456,7 @@ public abstract class UiTest : IDisposable
     private readonly IDesktop _desktop = Desktop.Current;
     private readonly string _log = AppLog.Path;
     private readonly string _wifi = WifiAddresses.FilePath;
+    private readonly string _web = WebAccessSettings.FilePath;
     private readonly string _chosen = AdbService.ChosenPathFile;
     private readonly Func<RegistryKey> _root = OpenOnConnect.Root;
     private readonly Func<string?> _exe = OpenOnConnect.Executable;
@@ -473,6 +474,7 @@ public abstract class UiTest : IDisposable
         Fake.ScreenshotFolder = Path.Combine(Dir, "capturas");
         AppLog.Path = Path.Combine(Dir, "log.txt");
         WifiAddresses.FilePath = Path.Combine(Dir, "wifi.json");
+        WebAccessSettings.FilePath = Path.Combine(Dir, "web.json");
         AdbService.ChosenPathFile = Path.Combine(Dir, "adb-path.txt");
         // Siempre el de mentira: si AdbService volviera a buscar adb sin esto, encontraria el de
         // verdad del PATH y hablaria con el movil enchufado.
@@ -538,6 +540,7 @@ public abstract class UiTest : IDisposable
         Desktop.Current = _desktop;
         AppLog.Path = _log;
         WifiAddresses.FilePath = _wifi;
+        WebAccessSettings.FilePath = _web;
         AdbService.ChosenPathFile = _chosen;
         OpenOnConnect.Root = _root;
         OpenOnConnect.Executable = _exe;

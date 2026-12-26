@@ -58,6 +58,21 @@ móvil (una ventana por móvil: se puede abrir una para el teléfono y otra para
 | Arrastrar un `.apk` | Lo instala |
 | Arrastrar otro fichero | Lo copia a `/sdcard/Download` |
 
+## Acceso web
+
+El botón del globo enciende un servidor HTTPS propio (`Services/WebMirrorServer.cs`, sobre `SslStream`:
+ni ASP.NET ni permisos de administrador) que enseña y maneja desde un navegador el móvil de esa ventana.
+
+- **Apagado de fábrica.** Usuario `phone` y una contraseña de 12 caracteres que se genera en cada equipo
+  la primera vez (no una fija: el código es público). Se ven y se cambian en la misma ventana; se guardan
+  en `%LOCALAPPDATA%\sOCPhoneMirror\web.json`, con la contraseña cifrada con DPAPI.
+- Puerto 8443; si está ocupado (otra ventana), los siguientes. Certificado propio (`web.pfx`): el
+  navegador avisa la primera vez. El Firewall de Windows puede preguntar al encenderlo.
+- Solo contesta a direcciones privadas; cinco fallos bloquean esa dirección un minuto; la sesión dura
+  12 horas y se pierde al apagar el acceso, al guardar los ajustes o al cerrar la aplicación.
+- La pantalla va en JPEG, siempre el último cuadro: si la red va lenta se saltan cuadros, no se atrasan.
+  Sin sonido. Cerrar la ventana a la bandeja desconecta el móvil, y la página lo dice.
+
 ## Pruebas
 
 `PhoneMirror.Tests` (xUnit) prueba la aplicación entera sin móviles ni adb real: lectura de
@@ -70,11 +85,11 @@ en un hilo STA con una plataforma falsa (`Services/Desktop.cs`): conectar solo, 
 rueda, teclas, botones, portapapeles, capturas, arrastrar APK y ficheros, sin adb, abrir al
 conectar. Nada toca el adb de verdad, la red, el portapapeles ni el registro de quien trabaja.
 
-- **241 pruebas** (2026-12-07, todas en verde, también las que abren ventanas: `MainWindowTests` y
+- **297 pruebas** (2026-12-26, todas en verde, también las que abren ventanas: `MainWindowTests` y
   `OtherWindowsTests`, con el menú de la bandeja y el de los cuadros de texto). Tardan unos **70 s**
   (`dotnet test`, con el equipo cargado; casi todo es esperar a la ventana y a los procesos del adb
   de mentira).
-- Cobertura sobre toda la aplicación: **92,2 %** (2212 de 2399 líneas ejecutables). Antes 93,3 %
+- Cobertura sobre toda la aplicación: **91,5 %** (3020 de 3302 líneas ejecutables, 2026-12-26). Antes 93,3 %
   (2026-10-03) con el script propio; baja por la medida común y por el código nuevo desde entonces.
 
 **Cómo se cuenta «toda la app»** (`tools/cobertura.ps1`, General §8.6): la **medida común** de
@@ -99,6 +114,8 @@ pwsh tools/cobertura.ps1 --detalle                       # y la cifra de cada fi
   servidor y quita la redirección.
 - Al portapapeles de Windows, solo cuando se pide (Ctrl+C / Ctrl+V / botones).
 - A `Imágenes\Phone Mirror` para las capturas.
+
+- Si se enciende el acceso web, a la red local: escucha en el puerto elegido (ver «Acceso web»).
 
 No sale nada a internet. No guarda nada del móvil salvo lo que el usuario capture o copie.
 

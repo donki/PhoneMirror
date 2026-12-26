@@ -33,9 +33,12 @@ QUÉ PUEDES HACER
 • Guardar una captura de la pantalla del móvil con un clic.
 • Arrastrar un APK para instalarlo, o cualquier fichero para copiarlo al móvil.
 • Abrir una ventana por móvil si tienes varios conectados.
+• Ver y manejar el móvil desde el navegador de otro equipo de tu red, con usuario y contraseña
+  (apagado de fábrica).
 
-NADA SALE DE TU PC
-Todo pasa por el cable USB entre el PC y el móvil. No hay servidor, no hay cuenta, no sale nada a
+NADA SALE A INTERNET
+Todo va entre el PC y el móvil, por el cable USB o por tu Wi-Fi. Solo si enciendes el acceso web la
+pantalla va también, cifrada, a los navegadores de tu red que entren con la contraseña. No hay servidor, no hay cuenta, no sale nada a
 internet. Sin anuncios, sin rastreadores y sin analítica.
 
 QUÉ NECESITA
@@ -50,8 +53,9 @@ Software libre bajo licencia MIT. En español y en inglés, con modo claro y osc
 ## Novedades de esta versión
 
 ```
-El menú del icono junto al reloj tiene el mismo aspecto que en el resto de aplicaciones sOC, con
-iconos, en tema claro y oscuro.
+Acceso web: enciéndelo con el botón del globo y maneja el móvil desde el navegador de otro equipo de tu
+red. Con usuario y contraseña, cifrado y apagado de fábrica.
+Menú del botón derecho en los cuadros de texto. Ya no se queda esperando si adb no contesta.
 ```
 
 Nota del envío del 2026-09-15 (rechazado por 10.1.2.10 «adb no encontrado» y 10.2.4.1 «dependencia no
@@ -69,7 +73,8 @@ Atrás, inicio, recientes, notificaciones, pantalla, giro y volumen
 Captura de pantalla con un clic
 Arrastrar un APK para instalarlo o un fichero para copiarlo
 Una ventana por cada móvil conectado
-Todo por el cable USB: nada sale a internet
+Acceso web desde tu red, con contraseña y apagado de fábrica
+Nada sale a internet
 Software libre, en español y en inglés, claro y oscuro
 ```
 
@@ -97,5 +102,6 @@ En `logos/`, con los mismos nombres y tamaños que en Task Manager (póster 9:16
 ## Declaración de privacidad (para el campo «URL de la política de privacidad»)
 
 Vale la misma página de política del catálogo (ver `constitution/CONSTITUCION-WEB.md`), con el
-párrafo específico: «sOC Phone Mirror no recoge ningún dato. Toda la comunicación se hace por el
-cable USB entre el PC y el móvil; la aplicación no accede a internet.»
+párrafo específico: «sOC Phone Mirror no recoge ningún dato. Toda la comunicación se hace
+entre el PC y el móvil, por USB o por tu red; si enciendes el acceso web, la pantalla va cifrada a los
+navegadores de tu red que entren con la contraseña. Nada sale a internet.»

@@ -1,5 +1,31 @@
 ﻿# Changelog — sOC Phone Mirror
 
+## 2026.12.26.0 — Acceso web / Web access
+
+**Español**
+
+- **El móvil, desde el navegador de otro equipo de tu red.** Botón nuevo del globo: enciende el acceso
+  web y da la dirección para ver la pantalla y manejarla (tocar, deslizar, rueda, teclado, escribir
+  texto con acentos, atrás, inicio, recientes, notificaciones, girar y volumen) desde otro PC, una
+  tablet o un móvil. Muestra el móvil de esa ventana, que puede estar minimizada.
+- **Apagado de fábrica**, con usuario y contraseña ya puestos y que se pueden cambiar. La contraseña es
+  distinta en cada equipo. La conexión va cifrada (HTTPS), solo se atiende a la red local y cinco
+  fallos seguidos bloquean esa dirección un minuto.
+- **Salir justo al abrir** ya no deja la aplicación buscando móviles con la ventana cerrada.
+- 56 pruebas nuevas (`WebAccessTests` y una más en `CuelguesTests`).
+
+**English**
+
+- **The phone, from a browser on another device on your network.** New globe button: it turns on web
+  access and gives you the address to see the screen and control it (tap, swipe, wheel, keyboard, text
+  with accents, back, home, recents, notifications, rotate and volume) from another PC, a tablet or a
+  phone. It shows the phone of that window, which can be minimized.
+- **Off by default**, with a user and password already set, which you can change. The password is
+  different on each PC. The connection is encrypted (HTTPS), only the local network is served and five
+  failures in a row lock that address out for a minute.
+- **Quitting right after opening** no longer leaves the app looking for phones with its window closed.
+- 56 new tests (`WebAccessTests` and one more in `CuelguesTests`).
+
 ## 2026.12.7.0 — Menú de los cuadros de texto / Text-box menu
 
 **Español**
